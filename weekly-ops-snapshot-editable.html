@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Ops Snapshot</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F6F2;
+    --surface: #FFFFFF;
+    --surface-2: #F0EEE8;
+    --border: rgba(0,0,0,0.08);
+    --border-strong: rgba(0,0,0,0.14);
+    --text-primary: #1A1916;
+    --text-secondary: #6B6860;
+    --text-tertiary: #9E9C96;
+    --green: #1D9E75;
+    --green-bg: #E1F5EE;
+    --green-text: #0F6E56;
+    --blue: #378ADD;
+    --blue-bg: #E6F1FB;
+    --blue-text: #185FA5;
+    --amber: #BA7517;
+    --amber-bg: #FAEEDA;
+    --amber-text: #633806;
+    --red: #E24B4A;
+    --red-bg: #FCEBEB;
+    --red-text: #A32D2D;
+    --edit-highlight: #EEF4FF;
+    --edit-border: #378ADD;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 40px 32px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* EDIT MODE TOOLBAR */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--text-primary);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 10px;
+    margin-bottom: 28px;
+    gap: 12px;
+  }
+
+  .toolbar-left { display: flex; align-items: center; gap: 10px; }
+  .toolbar-label { font-size: 12px; color: rgba(255,255,255,0.6); }
+  .toolbar-mode { font-size: 13px; font-weight: 500; }
+
+  .mode-pill {
+    display: flex;
+    background: rgba(255,255,255,0.12);
+    border-radius: 100px;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .mode-btn {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 14px;
+    border-radius: 100px;
+    border: none;
+    cursor: pointer;
+    background: transparent;
+    color: rgba(255,255,255,0.6);
+    transition: all 0.15s;
+  }
+
+  .mode-btn.active {
+    background: #fff;
+    color: var(--text-primary);
+  }
+
+  .toolbar-right { display: flex; gap: 8px; }
+
+  .btn {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 100px;
+    border: 1px solid rgba(255,255,255,0.2);
+    cursor: pointer;
+    background: transparent;
+    color: #fff;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .btn:hover { background: rgba(255,255,255,0.1); }
+  .btn.primary { background: #fff; color: var(--text-primary); border-color: #fff; }
+  .btn.primary:hover { background: rgba(255,255,255,0.9); }
+
+  /* PAGE */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .page-title { font-size: 24px; font-weight: 500; letter-spacing: -0.5px; }
+  .page-subtitle { font-size: 13px; color: var(--text-secondary); margin-top: 4px; font-family: 'DM Mono', monospace; }
+
+  .header-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+
+  .owner-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: 100px; padding: 4px 12px 4px 4px;
+    font-size: 12px; color: var(--text-secondary);
+  }
+
+  .avatar {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: #CECBF6; color: #3C3489;
+    font-size: 10px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 20px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+
+  .stat-label { font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500; }
+  .stat-value { font-size: 28px; font-weight: 300; letter-spacing: -1px; font-family: 'DM Mono', monospace; }
+
+  .summary-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px 20px; margin-bottom: 24px;
+  }
+
+  .summary-label { font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500; margin-bottom: 8px; }
+  .summary-text { font-size: 14px; color: var(--text-secondary); font-style: italic; line-height: 1.7; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+
+  .panel-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .panel-title { font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+  .panel-count { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text-tertiary); background: var(--surface-2); padding: 2px 8px; border-radius: 100px; }
+
+  .task-list { padding: 8px 0; }
+
+  .task-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 18px; border-bottom: 1px solid var(--border);
+    transition: background 0.15s ease; position: relative;
+  }
+
+  .task-item:last-child { border-bottom: none; }
+  .task-item:hover { background: var(--bg); }
+
+  .task-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+  .dot-green { background: var(--green); }
+  .dot-blue { background: var(--blue); }
+  .dot-amber { background: var(--amber); }
+  .dot-red { background: var(--red); }
+
+  .task-body { flex: 1; min-width: 0; }
+  .task-name { font-size: 13px; color: var(--text-primary); font-weight: 400; }
+  .task-row-meta { display: flex; align-items: center; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
+  .task-key { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text-tertiary); }
+  .task-assignee { font-size: 11px; color: var(--text-tertiary); }
+
+  .badge { font-size: 10px; font-weight: 500; padding: 2px 7px; border-radius: 100px; flex-shrink: 0; }
+  .badge-done { background: var(--green-bg); color: var(--green-text); }
+  .badge-upcoming { background: var(--blue-bg); color: var(--blue-text); }
+  .badge-progress { background: var(--amber-bg); color: var(--amber-text); }
+  .badge-overdue { background: var(--red-bg); color: var(--red-text); }
+
+  .full-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+
+  .blockers-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+
+  .blocker-item { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-secondary); position: relative; }
+  .blocker-item:last-child { border-bottom: none; }
+
+  .blocker-icon { width: 16px; height: 16px; border-radius: 50%; background: var(--amber-bg); flex-shrink: 0; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+  .blocker-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
+
+  .section-spacer { display: flex; align-items: center; gap: 12px; margin: 28px 0 16px; }
+  .section-spacer-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary); white-space: nowrap; }
+  .section-spacer-line { flex: 1; height: 1px; background: var(--border); }
+
+  .footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .footer-text { font-size: 11px; color: var(--text-tertiary); font-family: 'DM Mono', monospace; }
+  .legend { display: flex; align-items: center; gap: 14px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-tertiary); }
+  .legend-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  /* EDIT MODE STYLES */
+  body.edit-mode .editable {
+    background: var(--edit-highlight);
+    border: 1px dashed var(--edit-border);
+    border-radius: 6px;
+    padding: 2px 6px;
+    cursor: text;
+    outline: none;
+    min-width: 40px;
+    display: inline-block;
+  }
+
+  body.edit-mode .editable:focus {
+    background: #fff;
+    border-style: solid;
+    box-shadow: 0 0 0 3px rgba(55,138,221,0.15);
+  }
+
+  body.edit-mode .editable-block {
+    background: var(--edit-highlight);
+    border: 1px dashed var(--edit-border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: text;
+    outline: none;
+    width: 100%;
+    display: block;
+  }
+
+  body.edit-mode .editable-block:focus {
+    background: #fff;
+    border-style: solid;
+    box-shadow: 0 0 0 3px rgba(55,138,221,0.15);
+  }
+
+  body.edit-mode .task-item:hover .delete-btn { opacity: 1; }
+
+  .delete-btn {
+    opacity: 0;
+    background: var(--red-bg);
+    color: var(--red-text);
+    border: none;
+    border-radius: 100px;
+    width: 20px; height: 20px;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+    transition: opacity 0.15s;
+    font-family: 'DM Sans', sans-serif;
+    line-height: 1;
+  }
+
+  body:not(.edit-mode) .delete-btn { display: none; }
+  body:not(.edit-mode) .add-task-btn { display: none; }
+  body:not(.edit-mode) .add-blocker-btn { display: none; }
+
+  .add-task-btn {
+    display: flex; align-items: center; gap: 6px;
+    margin: 8px 18px;
+    padding: 7px 12px;
+    border: 1px dashed var(--border-strong);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-tertiary);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+    width: calc(100% - 36px);
+  }
+
+  .add-task-btn:hover { background: var(--edit-highlight); border-color: var(--edit-border); color: var(--blue-text); }
+
+  .add-blocker-btn {
+    display: flex; align-items: center; gap: 6px;
+    margin-top: 10px;
+    padding: 7px 12px;
+    border: 1px dashed var(--border-strong);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-tertiary);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+    width: 100%;
+  }
+
+  .add-blocker-btn:hover { background: var(--edit-highlight); border-color: var(--edit-border); color: var(--blue-text); }
+
+  .edit-tip {
+    font-size: 11px; color: rgba(255,255,255,0.5);
+    display: none;
+  }
+
+  body.edit-mode .edit-tip { display: block; }
+
+  .blocker-delete { margin-left: auto; }
+
+  @media (max-width: 700px) {
+    .two-col { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    body { padding: 24px 16px; }
+    .toolbar { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="toolbar-left">
+    <span class="toolbar-label">BizOps &amp; IT/SEC Weekly</span>
+    <div class="mode-pill">
+      <button class="mode-btn active" id="view-btn" onclick="setMode('view')">View</button>
+      <button class="mode-btn" id="edit-btn" onclick="setMode('edit')">Edit</button>
+    </div>
+    <span class="edit-tip">Click any text to edit &nbsp;·&nbsp; Hover tasks to delete</span>
+  </div>
+  <div class="toolbar-right">
+    <button class="btn" onclick="resetData()">Reset to defaults</button>
+    <button class="btn primary" onclick="saveData()">Save changes</button>
+  </div>
+</div>
+
+<div class="page-header">
+  <div>
+    <div class="page-title" id="page-title" contenteditable="false" spellcheck="false">Weekly ops snapshot</div>
+    <div class="page-subtitle" id="page-subtitle" contenteditable="false" spellcheck="false">Week of Apr 7 – Apr 11, 2026</div>
+  </div>
+  <div class="header-meta">
+    <div class="owner-chip">
+      <div class="avatar" id="avatar-initials">KM</div>
+      <span id="owner-name" contenteditable="false" spellcheck="false">Keyaira McCauley</span>
+    </div>
+    <div style="font-size:11px;color:var(--text-tertiary);font-family:'DM Mono',monospace;" id="team-name" contenteditable="false" spellcheck="false">BizOps &amp; IT/SEC</div>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-label">Completed last week</div>
+    <div class="stat-value" id="stat-completed">14</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Upcoming this week</div>
+    <div class="stat-value" id="stat-upcoming">7</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Issues in progress</div>
+    <div class="stat-value" id="stat-progress">108</div>
+  </div>
+</div>
+
+<div class="summary-card">
+  <div class="summary-label">At a glance</div>
+  <div class="summary-text editable-block" id="summary-text" contenteditable="false" spellcheck="false">Add a 2–3 sentence summary of this week's priorities, highlights from last week, and anything the team should know. Update this each Monday.</div>
+</div>
+
+<div class="section-spacer">
+  <div class="section-spacer-label">Tasks</div>
+  <div class="section-spacer-line"></div>
+</div>
+
+<div class="two-col">
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Completed last week</div>
+      <div class="panel-count" id="count-completed">14 items</div>
+    </div>
+    <div class="task-list" id="list-completed">
+    </div>
+    <button class="add-task-btn" onclick="addTask('completed')">+ Add completed task</button>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Upcoming this week</div>
+      <div class="panel-count" id="count-upcoming">7 items</div>
+    </div>
+    <div class="task-list" id="list-upcoming">
+    </div>
+    <button class="add-task-btn" onclick="addTask('upcoming')">+ Add upcoming task</button>
+  </div>
+</div>
+
+<div class="section-spacer">
+  <div class="section-spacer-label">In progress</div>
+  <div class="section-spacer-line"></div>
+</div>
+
+<div class="full-panel">
+  <div class="panel-header">
+    <div class="panel-title">Issues in progress</div>
+    <div class="panel-count" id="count-progress">10 items</div>
+  </div>
+  <div class="task-list" id="list-progress">
+  </div>
+  <button class="add-task-btn" onclick="addTask('progress')">+ Add in-progress task</button>
+</div>
+
+<div class="section-spacer">
+  <div class="section-spacer-label">Blockers &amp; notes</div>
+  <div class="section-spacer-line"></div>
+</div>
+
+<div class="blockers-card">
+  <div class="summary-label" style="margin-bottom:12px;">Blockers and notes</div>
+  <div id="list-blockers"></div>
+  <button class="add-blocker-btn" onclick="addBlocker()">+ Add blocker or note</button>
+</div>
+
+<div class="footer">
+  <div class="footer-text" id="footer-date">Last updated: Apr 10, 2026 &nbsp;·&nbsp; BizOps &amp; IT/SEC</div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Completed</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>Upcoming</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>In progress</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Overdue</div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_DATA = {
+  title: 'Weekly ops snapshot',
+  subtitle: 'Week of Apr 7 – Apr 11, 2026',
+  owner: 'Keyaira McCauley',
+  initials: 'KM',
+  team: 'BizOps & IT/SEC',
+  summary: 'Add a 2–3 sentence summary of this week\'s priorities, highlights from last week, and anything the team should know. Update this each Monday.',
+  statCompleted: '14',
+  statUpcoming: '7',
+  statProgress: '108',
+  completed: [
+    { name: 'Utah Broadband (UBB) Service Disconnect', key: 'SLC1', assignee: 'mike.mckibbin' },
+    { name: 'Investigate tighter Gong integration', key: 'ITSEC', assignee: '' },
+    { name: 'Retrospective', key: 'SIP', assignee: 'Keyaira McCauley' },
+    { name: 'Data Strategy Alignment', key: 'SIP', assignee: 'Douglas Rouse' },
+    { name: 'Integration Live', key: 'SIP', assignee: 'Brye Luquire' },
+    { name: 'One Time Load of Historical Data', key: 'SIP', assignee: 'Douglas Rouse' },
+    { name: 'Vitally Implementation', key: 'SIP', assignee: 'Brye Luquire' },
+    { name: 'BLI1/BLI2', key: 'SIP', assignee: 'Cilian Roche' },
+    { name: 'ATL1 Network Enhancements', key: 'ITSEC', assignee: 'Emmitt Brayon' },
+    { name: 'Record Import (Accounts, Contacts, Facilities...)', key: 'SIP', assignee: 'Jack Stephens' },
+    { name: 'Field Analysis & Requirements (SF Admin)', key: 'SIP', assignee: 'Jack Stephens' },
+    { name: 'Field Analysis & Requirements (Sales & Marketing)', key: 'SIP', assignee: 'Cargill Hutt' },
+    { name: 'Transition Gong management to BizOps', key: 'GEST-1', assignee: '' },
+    { name: 'Create admin accounts for Aaron and Naveed', key: 'AEST-6', assignee: '' },
+  ],
+  upcoming: [
+    { name: 'Baseline Data Audit', key: 'SIP-208', assignee: 'Jack Stephens', due: 'Apr 10' },
+    { name: 'Automation Review', key: 'SIP-176', assignee: 'Jack Stephens', due: 'Apr 10' },
+    { name: 'Claude Enterprise Rollout', key: 'ITSEC-575', assignee: 'Kyle Edmondson', due: 'Apr 10' },
+    { name: 'Meter Design and Deployment', key: 'ITSEC-308', assignee: 'mike.mckibbin', due: 'Apr 10' },
+    { name: 'Perform IT Infrastructure Testing and Validation', key: 'ITSEC-307', assignee: 'mike.mckibbin', due: 'Apr 10' },
+    { name: 'User Permissions Audit', key: 'GEST-9', assignee: 'Alex Kent', due: 'Apr 10' },
+    { name: 'Permission Matrix', key: 'GEST-8', assignee: 'Alex Kent', due: 'Apr 10' },
+  ],
+  progress: [
+    { name: 'S1B Billing Integration', key: 'BOI2', assignee: 'Douglas Rouse' },
+    { name: 'BigQuery Pipeline', key: 'BOI2', assignee: 'Douglas Rouse' },
+    { name: 'SLA Visibility', key: 'SIP', assignee: 'Douglas Rouse' },
+    { name: 'M&A Onboarding Playbook', key: 'SIP', assignee: 'Yasmin Martin' },
+    { name: 'Vitally Data Integration', key: 'SIP', assignee: '' },
+    { name: 'User Permissions Audit', key: 'GEST-9', assignee: 'Alex Kent' },
+    { name: 'Permission Matrix', key: 'GEST-8', assignee: 'Alex Kent' },
+    { name: 'Twingate SRE Project', key: 'ITSEC', assignee: 'Matt Mazer' },
+    { name: 'Jumpcloud SSO Setup', key: 'ITSEC', assignee: '' },
+    { name: 'Salesforce Consolidation', key: 'BOI2-15', assignee: '' },
+  ],
+  blockers: [
+    'Note any blockers, dependencies, or items needing a decision this week.',
+    'Add escalations or items flagged to leadership here.',
+  ]
+};
+
+let data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+let editMode = false;
+
+function loadData() {
+  const saved = localStorage.getItem('ops-snapshot-data');
+  if (saved) {
+    try { data = JSON.parse(saved); } catch(e) { data = JSON.parse(JSON.stringify(DEFAULT_DATA)); }
+  }
+}
+
+function saveData() {
+  collectEditableFields();
+  localStorage.setItem('ops-snapshot-data', JSON.stringify(data));
+  const btn = document.querySelector('.btn.primary');
+  btn.textContent = 'Saved!';
+  setTimeout(() => btn.textContent = 'Save changes', 1500);
+}
+
+function resetData() {
+  if (!confirm('Reset to default data? This will clear all your edits.')) return;
+  localStorage.removeItem('ops-snapshot-data');
+  data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  renderAll();
+}
+
+function setMode(mode) {
+  editMode = (mode === 'edit');
+  document.body.classList.toggle('edit-mode', editMode);
+  document.getElementById('view-btn').classList.toggle('active', !editMode);
+  document.getElementById('edit-btn').classList.toggle('active', editMode);
+
+  const editables = document.querySelectorAll('[contenteditable]');
+  editables.forEach(el => el.contentEditable = editMode ? 'true' : 'false');
+}
+
+function collectEditableFields() {
+  data.title = document.getElementById('page-title').innerText.trim();
+  data.subtitle = document.getElementById('page-subtitle').innerText.trim();
+  data.owner = document.getElementById('owner-name').innerText.trim();
+  data.team = document.getElementById('team-name').innerText.trim();
+  data.summary = document.getElementById('summary-text').innerText.trim();
+  data.statCompleted = document.getElementById('stat-completed').innerText.trim();
+  data.statUpcoming = document.getElementById('stat-upcoming').innerText.trim();
+  data.statProgress = document.getElementById('stat-progress').innerText.trim();
+
+  data.initials = data.owner.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+
+  ['completed','upcoming','progress'].forEach(section => {
+    const rows = document.querySelectorAll(`#list-${section} .task-item`);
+    data[section] = [];
+    rows.forEach(row => {
+      const name = row.querySelector('.task-name').innerText.trim();
+      const key = row.querySelector('.task-key') ? row.querySelector('.task-key').innerText.trim() : '';
+      const assignee = row.querySelector('.task-assignee') ? row.querySelector('.task-assignee').innerText.trim() : '';
+      const due = row.querySelector('.badge-upcoming') ? row.querySelector('.badge-upcoming').innerText.trim() : '';
+      if (name) data[section].push({ name, key, assignee, due });
+    });
+  });
+
+  const blockerEls = document.querySelectorAll('#list-blockers .blocker-item .blocker-text');
+  data.blockers = [];
+  blockerEls.forEach(el => { const t = el.innerText.trim(); if (t) data.blockers.push(t); });
+}
+
+function renderTask(section, task, index) {
+  const dotClass = section === 'completed' ? 'dot-green' : section === 'upcoming' ? 'dot-blue' : 'dot-amber';
+  const badge = section === 'completed'
+    ? `<span class="badge badge-done">Done</span>`
+    : section === 'upcoming'
+    ? `<span class="badge badge-upcoming">${task.due || 'This week'}</span>`
+    : `<span class="badge badge-progress">In progress</span>`;
+
+  return `<div class="task-item" data-index="${index}" data-section="${section}">
+    <div class="task-dot ${dotClass}"></div>
+    <div class="task-body">
+      <div class="task-name editable" contenteditable="false" spellcheck="false">${task.name}</div>
+      <div class="task-row-meta">
+        <span class="task-key editable" contenteditable="false" spellcheck="false">${task.key}</span>
+        ${task.assignee ? `<span class="task-assignee editable" contenteditable="false" spellcheck="false">${task.assignee}</span>` : ''}
+        ${badge}
+      </div>
+    </div>
+    <button class="delete-btn" onclick="deleteTask('${section}', ${index})" title="Remove task">×</button>
+  </div>`;
+}
+
+function renderBlocker(text, index) {
+  return `<div class="blocker-item">
+    <div class="blocker-icon"><div class="blocker-dot"></div></div>
+    <span class="blocker-text editable" contenteditable="false" spellcheck="false">${text}</span>
+    <button class="delete-btn blocker-delete" onclick="deleteBlocker(${index})" title="Remove">×</button>
+  </div>`;
+}
+
+function renderAll() {
+  document.getElementById('page-title').innerText = data.title;
+  document.getElementById('page-subtitle').innerText = data.subtitle;
+  document.getElementById('owner-name').innerText = data.owner;
+  document.getElementById('avatar-initials').innerText = data.initials || 'KM';
+  document.getElementById('team-name').innerText = data.team;
+  document.getElementById('summary-text').innerText = data.summary;
+  document.getElementById('stat-completed').innerText = data.statCompleted;
+  document.getElementById('stat-upcoming').innerText = data.statUpcoming;
+  document.getElementById('stat-progress').innerText = data.statProgress;
+
+  ['completed','upcoming','progress'].forEach(section => {
+    const list = document.getElementById(`list-${section}`);
+    list.innerHTML = data[section].map((t, i) => renderTask(section, t, i)).join('');
+    const count = document.getElementById(`count-${section}`);
+    if (count) count.textContent = `${data[section].length} items`;
+  });
+
+  const blockerList = document.getElementById('list-blockers');
+  blockerList.innerHTML = data.blockers.map((b, i) => renderBlocker(b, i)).join('');
+
+  const today = new Date();
+  document.getElementById('footer-date').innerHTML = `Last updated: ${today.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})} &nbsp;·&nbsp; ${data.team}`;
+
+  if (editMode) {
+    document.querySelectorAll('[contenteditable]').forEach(el => el.contentEditable = 'true');
+  }
+}
+
+function addTask(section) {
+  collectEditableFields();
+  const newTask = section === 'upcoming'
+    ? { name: 'New task', key: 'KEY-000', assignee: '', due: 'This week' }
+    : { name: 'New task', key: 'KEY-000', assignee: '' };
+  data[section].push(newTask);
+  renderAll();
+  setMode('edit');
+  const items = document.querySelectorAll(`#list-${section} .task-item`);
+  const last = items[items.length - 1];
+  if (last) {
+    const nameEl = last.querySelector('.task-name');
+    nameEl.focus();
+    const range = document.createRange();
+    range.selectNodeContents(nameEl);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+  }
+}
+
+function deleteTask(section, index) {
+  collectEditableFields();
+  data[section].splice(index, 1);
+  renderAll();
+}
+
+function addBlocker() {
+  collectEditableFields();
+  data.blockers.push('New blocker or note');
+  renderAll();
+  setMode('edit');
+  const items = document.querySelectorAll('#list-blockers .blocker-text');
+  const last = items[items.length - 1];
+  if (last) {
+    last.focus();
+    const range = document.createRange();
+    range.selectNodeContents(last);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+  }
+}
+
+function deleteBlocker(index) {
+  collectEditableFields();
+  data.blockers.splice(index, 1);
+  renderAll();
+}
+
+loadData();
+renderAll();
+</script>
+</body>
+</html>
